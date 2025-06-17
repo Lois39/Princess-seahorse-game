@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Princess Seahorse Adventure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Fredoka One", cursive;
+            overflow: hidden;
+            background: linear-gradient(180deg, #87CEEB 0%, #4682B4 30%, #1e3a8a 70%, #0f172a 100%);
+            height: 100vh;
+            position: relative;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen.hidden {
+            display: none;
+        }
+
+        #startScreen {
+            flex-direction: column;
+            background: linear-gradient(180deg, rgba(135, 206, 235, 0.8) 0%, rgba(70, 130, 180, 0.8) 30%, rgba(30, 58, 138, 0.8) 70%, rgba(15, 23, 42, 0.8) 100%);
+        }
+
+        .title-container {
+            text-align: center;
+            z-index: 10;
+        }
+
+        #gameTitle {
+            font-family: "Dancing Script", cursive;
+            font-size: 5rem;
+            background: linear-gradient(45deg, #ff69b4, #ffd700, #ff1493, #da70d6);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 105, 180, 0.5);
+            margin-bottom: 1rem;
+            animation: titleShimmer 3s ease-in-out infinite, titleFloat 4s ease-in-out infinite;
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            color: #e6f3ff;
+            margin-bottom: 3rem;
+            text-shadow: 0 0 20px rgba(230, 243, 255, 0.5);
+            opacity: 0.9;
+        }
+
+        .instructions {
+            margin-top: 2rem;
+            color: #e6f3ff;
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .instructions p {
+            margin: 0.5rem 0;
+        }
+
+        .game-button {
+            background: linear-gradient(45deg, #ff69b4, #ff1493, #da70d6, #ff69b4);
+            background-size: 400% 400%;
+            border: none;
+            padding: 1.5rem 3rem;
+            font-size: 1.5rem;
+            font-family: "Fredoka One", cursive;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(255, 105, 180, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 20px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            animation: buttonGlow 2s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+            margin: 0.5rem;
+        }
+
+        .game-button.secondary {
+            background: linear-gradient(45deg, #9370db, #da70d6, #dda0dd, #9370db);
+        }
+
+        .game-button:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 0 40px rgba(255, 105, 180, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .control-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        #gameUI {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0, 26, 46, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ui-item {
+            color: #e6f3ff;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px rgba(230, 243, 255, 0.8);
+        }
+
+        .ui-label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: transparent;
+        }
+
+        .game-over-container,
+        .pause-container {
+            text-align: center;
+            background: rgba(0, 26, 46, 0.8);
+            padding: 3rem;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #e6f3ff;
+        }
+
+        .game-over-container h2,
+        .pause-container h2 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, #ff69b4, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .final-score {
+            margin: 2rem 0;
+            font-size: 1.5rem;
+        }
+
+        .game-over-buttons,
+        .pause-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .decorative-elements {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .floating-heart {
+            position: absolute;
+            font-size: 2rem;
+            animation: floatHeart 6s ease-in-out infinite;
+            opacity: 0.7;
+        }
+
+        @keyframes titleShimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes titleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes buttonGlow {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes floatHeart {
+            0%, 100% {
+                transform: translateY(0px) rotate(0deg);
+                opacity: 0.7;
+            }
+            50% {
+                transform: translateY(-20px) rotate(180deg);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            #gameTitle { font-size: 3rem; }
+            .subtitle { font-size: 1.2rem; }
+            .game-button { padding: 1rem 2rem; font-size: 1.2rem; }
+            .instructions { font-size: 0.9rem; }
+            #gameUI { padding: 15px; }
+            .ui-item { font-size: 1rem; }
+        }
+
+        @media (max-width: 480px) {
+            #gameTitle { font-size: 2.5rem; }
+            .game-button { padding: 0.8rem 1.5rem; font-size: 1rem; }
+            .game-over-container, .pause-container { padding: 2rem; margin: 1rem; }
+            .game-over-buttons, .pause-buttons { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen">
+            <div class="title-container">
+                <h1 id="gameTitle">Princess Seahorse</h1>
+                <p class="subtitle">Magical Underwater Adventure</p>
+                <button id="startButton" class="game-button">
+                    <span>✨ Start Adventure ✨</span>
+                </button>
+                <div class="instructions">
+                    <p>Use SPACE or ARROW KEYS to swim up</p>
+                    <p>Collect hearts and avoid jellyfish!</p>
+                </div>
+            </div>
+            <div class="decorative-elements">
+                <div class="floating-heart" style="left: 10%; animation-delay: 0s;">💖</div>
+                <div class="floating-heart" style="left: 20%; animation-delay: 1s;">💕</div>
+                <div class="floating-heart" style="left: 80%; animation-delay: 2s;">💖</div>
+                <div class="floating-heart" style="left: 90%; animation-delay: 0.5s;">💕</div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen hidden">
+            <canvas id="gameCanvas"></canvas>
+            
+            <!-- Game UI -->
+            <div id="gameUI">
+                <div class="ui-item">
+                    <span class="ui-label">Score:</span>
+                    <span id="score">0</span>
+                </div>
+                <div class="ui-item">
+                    <span class="ui-label">Lives:</span>
+                    <span id="lives">3</span>
+                </div>
+                <div class="ui-item">
+                    <span class="ui-label">Level:</span>
+                    <span id="level">1</span>
+                </div>
+            </div>
+
+            <!-- Pause Button -->
+            <button id="pauseButton" class="control-button">⏸️</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen hidden">
+            <div class="game-over-container">
+                <h2>Adventure Complete!</h2>
+                <div class="final-score">
+                    <p>Final Score: <span id="finalScore">0</span></p>
+                    <p>Level Reached: <span id="finalLevel">1</span></p>
+                </div>
+                <div class="game-over-buttons">
+                    <button id="restartButton" class="game-button">
+                        <span>🌸 Play Again 🌸</span>
+                    </button>
+                    <button id="menuButton" class="game-button secondary">
+                        <span>🏠 Main Menu</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="pauseScreen" class="screen hidden">
+            <div class="pause-container">
+                <h2>Game Paused</h2>
+                <div class="pause-buttons">
+                    <button id="resumeButton" class="game-button">
+                        <span>▶️ Resume</span>
+                    </button>
+                    <button id="pauseMenuButton" class="game-button secondary">
+                        <span>🏠 Main Menu</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const CONFIG = {
+            CANVAS_WIDTH: window.innerWidth,
+            CANVAS_HEIGHT: window.innerHeight,
+            GRAVITY: 0.6,
+            JUMP_FORCE: -12,
+            GAME_SPEED: 3,
+            SPAWN_RATE: 0.02,
+            OBSTACLE_SPAWN_RATE: 0.015,
+        }
+
+        // Game State
+        const gameState = {
+            current: "start",
+            score: 0,
+            lives: 3,
+            level: 1,
+            gameSpeed: CONFIG.GAME_SPEED,
+            animationFrame: 0,
+        }
+
+        // Game Objects
+        const player = {
+            x: 150,
+            y: CONFIG.CANVAS_HEIGHT / 2,
+            width: 80,
+            height: 100,
+            velocityY: 0,
+            isJumping: false,
+            angle: 0,
+            finAnimation: 0,
+        }
+
+        const gameObjects = {
+            hearts: [],
+            obstacles: [],
+            particles: [],
+            backgroundElements: [],
+            bubbles: [],
+            seaweed: [],
+            coral: [],
+        }
+
+        // DOM Elements
+        const screens = {
+            start: document.getElementById("startScreen"),
+            game: document.getElementById("gameScreen"),
+            gameOver: document.getElementById("gameOverScreen"),
+            pause: document.getElementById("pauseScreen"),
+        }
+
+        const buttons = {
+            start: document.getElementById("startButton"),
+            pause: document.getElementById("pauseButton"),
+            resume: document.getElementById("resumeButton"),
+            restart: document.getElementById("restartButton"),
+            menu: document.getElementById("menuButton"),
+            pauseMenu: document.getElementById("pauseMenuButton"),
+        }
+
+        const ui = {
+            score: document.getElementById("score"),
+            lives: document.getElementById("lives"),
+            level: document.getElementById("level"),
+            finalScore: document.getElementById("finalScore"),
+            finalLevel: document.getElementById("finalLevel"),
+        }
+
+        const canvas = document.getElementById("gameCanvas")
+        const ctx = canvas.getContext("2d")
+
+        // Initialize Canvas
+        function initCanvas() {
+            canvas.width = CONFIG.CANVAS_WIDTH
+            canvas.height = CONFIG.CANVAS_HEIGHT
+            initializeBackground()
+        }
+
+        // Initialize Background Elements
+        function initializeBackground() {
+            // Create bubbles
+            for (let i = 0; i < 15; i++) {
+                gameObjects.bubbles.push({
+                    x: Math.random() * CONFIG.CANVAS_WIDTH,
+                    y: Math.random() * CONFIG.CANVAS_HEIGHT,
+                    size: Math.random() * 20 + 5,
+                    speed: Math.random() * 2 + 0.5,
+                    opacity: Math.random() * 0.6 + 0.2,
+                })
+            }
+
+            // Create seaweed
+            for (let i = 0; i < 8; i++) {
+                gameObjects.seaweed.push({
+                    x: Math.random() * CONFIG.CANVAS_WIDTH,
+                    height: Math.random() * 200 + 100,
+                    sway: Math.random() * Math.PI * 2,
+                    swaySpeed: Math.random() * 0.02 + 0.01,
+                })
+            }
+
+            // Create coral
+            for (let i = 0; i < 12; i++) {
+                gameObjects.coral.push({
+                    x: Math.random() * CONFIG.CANVAS_WIDTH,
+                    y: CONFIG.CANVAS_HEIGHT - Math.random() * 100 - 50,
+                    width: Math.random() * 60 + 30,
+                    height: Math.random() * 80 + 40,
+                    type: Math.floor(Math.random() * 3),
+                })
+            }
+        }
+
+        // Draw underwater background
+        function drawBackground() {
+            // Water gradient
+            const waterGradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT)
+            waterGradient.addColorStop(0, '#87CEEB')
+            waterGradient.addColorStop(0.3, '#4682B4')
+            waterGradient.addColorStop(0.7, '#1e3a8a')
+            waterGradient.addColorStop(1, '#0f172a')
+            
+            ctx.fillStyle = waterGradient
+            ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT)
+
+            // Light rays from surface
+            ctx.save()
+            for (let i = 0; i < 5; i++) {
+                const x = (i * CONFIG.CANVAS_WIDTH / 4) + Math.sin(gameState.animationFrame * 0.01 + i) * 50
+                const lightGradient = ctx.createLinearGradient(x, 0, x + 30, CONFIG.CANVAS_HEIGHT)
+                lightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)')
+                lightGradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.1)')
+                lightGradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
+                
+                ctx.fillStyle = lightGradient
+                ctx.fillRect(x, 0, 30, CONFIG.CANVAS_HEIGHT)
+            }
+            ctx.restore()
+
+            // Sea floor
+            const floorGradient = ctx.createLinearGradient(0, CONFIG.CANVAS_HEIGHT - 100, 0, CONFIG.CANVAS_HEIGHT)
+            floorGradient.addColorStop(0, '#8B7355')
+            floorGradient.addColorStop(0.5, '#A0522D')
+            floorGradient.addColorStop(1, '#654321')
+            
+            ctx.fillStyle = floorGradient
+            ctx.fillRect(0, CONFIG.CANVAS_HEIGHT - 80, CONFIG.CANVAS_WIDTH, 80)
+
+            // Sand texture
+            ctx.fillStyle = 'rgba(139, 115, 85, 0.3)'
+            for (let i = 0; i < 50; i++) {
+                const x = Math.random() * CONFIG.CANVAS_WIDTH
+                const y = CONFIG.CANVAS_HEIGHT - Math.random() * 80
+                ctx.beginPath()
+                ctx.arc(x, y, Math.random() * 3 + 1, 0, Math.PI * 2)
+                ctx.fill()
+            }
+        }
+
+        // Draw seaweed
+        function drawSeaweed() {
+            gameObjects.seaweed.forEach(seaweed => {
+                seaweed.sway += seaweed.swaySpeed
+                const swayAmount = Math.sin(seaweed.sway) * 20
+
+                ctx.save()
+                ctx.translate(seaweed.x, CONFIG.CANVAS_HEIGHT)
+                
+                const seaweedGradient = ctx.createLinearGradient(0, 0, 0, -seaweed.height)
+                seaweedGradient.addColorStop(0, '#2d5a27')
+                seaweedGradient.addColorStop(0.5, '#4ecdc4')
+                seaweedGradient.addColorStop(1, '#7fffd4')
+                
+                ctx.fillStyle = seaweedGradient
+                ctx.beginPath()
+                ctx.moveTo(0, 0)
+                
+                for (let i = 0; i <= seaweed.height; i += 10) {
+                    const x = Math.sin(i * 0.1 + seaweed.sway) * (swayAmount * (i / seaweed.height))
+                    ctx.lineTo(x - 8, -i)
+                    ctx.lineTo(x + 8, -i)
+                }
+                
+                ctx.closePath()
+                ctx.fill()
+                ctx.restore()
+            })
+        }
+
+        // Draw coral
+        function drawCoral() {
+            gameObjects.coral.forEach(coral => {
+                ctx.save()
+                ctx.translate(coral.x, coral.y)
+                
+                if (coral.type === 0) {
+                    // Brain coral
+                    const coralGradient = ctx.createRadialGradient(0, 0, 10, 0, 0, coral.width / 2)
+                    coralGradient.addColorStop(0, '#ff6b9d')
+                    coralGradient.addColorStop(1, '#ff8fab')
+                    
+                    ctx.fillStyle = coralGradient
+                    ctx.beginPath()
+                    ctx.ellipse(0, 0, coral.width / 2, coral.height / 2, 0, 0, Math.PI * 2)
+                    ctx.fill()
+                } else if (coral.type === 1) {
+                    // Tube coral
+                    const tubeGradient = ctx.createLinearGradient(0, -coral.height, 0, 0)
+                    tubeGradient.addColorStop(0, '#ff69b4')
+                    tubeGradient.addColorStop(1, '#da70d6')
+                    
+                    ctx.fillStyle = tubeGradient
+                    for (let i = 0; i < 5; i++) {
+                        const x = (i - 2) * 8
+                        ctx.beginPath()
+                        ctx.ellipse(x, -coral.height / 2, 6, coral.height / 2, 0, 0, Math.PI * 2)
+                        ctx.fill()
+                    }
+                } else {
+                    // Fan coral
+                    const fanGradient = ctx.createLinearGradient(-coral.width / 2, 0, coral.width / 2, 0)
+                    fanGradient.addColorStop(0, '#ffa8cc')
+                    fanGradient.addColorStop(0.5, '#ff69b4')
+                    fanGradient.addColorStop(1, '#ffa8cc')
+                    
+                    ctx.fillStyle = fanGradient
+                    ctx.beginPath()
+                    ctx.moveTo(0, 0)
+                    ctx.quadraticCurveTo(-coral.width / 2, -coral.height / 2, -coral.width / 3, -coral.height)
+                    ctx.quadraticCurveTo(0, -coral.height * 0.8, coral.width / 3, -coral.height)
+                    ctx.quadraticCurveTo(coral.width / 2, -coral.height / 2, 0, 0)
+                    ctx.fill()
+                }
+                
+                ctx.restore()
+            })
+        }
+
+        // Draw bubbles
+        function drawBubbles() {
+            gameObjects.bubbles.forEach((bubble, index) => {
+                bubble.y -= bubble.speed
+                bubble.x += Math.sin(bubble.y * 0.01) * 0.5
+
+                if (bubble.y < -bubble.size) {
+                    bubble.y = CONFIG.CANVAS_HEIGHT + bubble.size
+                    bubble.x = Math.random() * CONFIG.CANVAS_WIDTH
+                }
+
+                ctx.save()
+                ctx.globalAlpha = bubble.opacity
+                
+                const bubbleGradient = ctx.createRadialGradient(
+                    bubble.x - bubble.size * 0.3, bubble.y - bubble.size * 0.3, 0,
+                    bubble.x, bubble.y, bubble.size
+                )
+                bubbleGradient.addColorStop(0, 'rgba(255, 255, 255, 0.8)')
+                bubbleGradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.3)')
+                bubbleGradient.addColorStop(1, 'rgba(255, 255, 255, 0.1)')
+                
+                ctx.fillStyle = bubbleGradient
+                ctx.beginPath()
+                ctx.arc(bubble.x, bubble.y, bubble.size, 0, Math.PI * 2)
+                ctx.fill()
+                
+                // Bubble highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
+                ctx.beginPath()
+                ctx.arc(bubble.x - bubble.size * 0.3, bubble.y - bubble.size * 0.3, bubble.size * 0.3, 0, Math.PI * 2)
+                ctx.fill()
+                
+                ctx.restore()
+            })
+        }
+
+        // Screen Management
+        function showScreen(screenName) {
+            Object.values(screens).forEach((screen) => screen.classList.add("hidden"))
+            screens[screenName].classList.remove("hidden")
+            gameState.current = screenName === "game" ? "playing" : screenName
+        }
+
+        // Enhanced Player Drawing - More cartoon and lifelike
+        function drawPlayer() {
+            ctx.save()
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2)
+            ctx.rotate(player.angle)
+
+            player.finAnimation += 0.2
+
+            // Main body with more cartoon proportions
+            const bodyGradient = ctx.createRadialGradient(-5, 0, 10, 5, 5, 35)
+            bodyGradient.addColorStop(0, '#ffb6c1')
+            bodyGradient.addColorStop(0.3, '#ff69b4')
+            bodyGradient.addColorStop(0.7, '#ff1493')
+            bodyGradient.addColorStop(1, '#da70d6')
+
+            // Seahorse curved body
+            ctx.fillStyle = bodyGradient
+            ctx.beginPath()
+            ctx.moveTo(0, -30)
+            ctx.quadraticCurveTo(15, -20, 20, 0)
+            ctx.quadraticCurveTo(25, 20, 15, 40)
+            ctx.quadraticCurveTo(5, 50, -5, 45)
+            ctx.quadraticCurveTo(-15, 35, -20, 15)
+            ctx.quadraticCurveTo(-25, -5, -15, -25)
+            ctx.quadraticCurveTo(-5, -35, 0, -30)
+            ctx.fill()
+
+            // Body segments for texture
+            ctx.strokeStyle = 'rgba(255, 20, 147, 0.3)'
+            ctx.lineWidth = 2
+            for (let i = 0; i < 6; i++) {
+                const y = -20 + i * 12
+                ctx.beginPath()
+                ctx.arc(0, y, 18 - i, 0, Math.PI)
+                ctx.stroke()
+            }
+
+            // Head - larger and more expressive
+            const headGradient = ctx.createRadialGradient(-2, -35, 5, 0, -35, 25)
+            headGradient.addColorStop(0, '#ffc0cb')
+            headGradient.addColorStop(0.6, '#ffb6c1')
+            headGradient.addColorStop(1, '#ff69b4')
+
+            ctx.fillStyle = headGradient
+            ctx.beginPath()
+            ctx.ellipse(0, -35, 22, 25, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Snout - more prominent
+            ctx.fillStyle = '#ffc0cb'
+            ctx.beginPath()
+            ctx.ellipse(18, -30, 12, 8, Math.PI/6, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Eyes - much larger and more expressive
+            ctx.fillStyle = 'white'
+            ctx.beginPath()
+            ctx.ellipse(-8, -40, 10, 12, 0, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.beginPath()
+            ctx.ellipse(8, -40, 10, 12, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Eye iris - beautiful blue
+            ctx.fillStyle = '#4169e1'
+            ctx.beginPath()
+            ctx.ellipse(-8, -40, 6, 8, 0, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.beginPath()
+            ctx.ellipse(8, -40, 6, 8, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Eye pupils with animation
+            const pupilOffset = Math.sin(gameState.animationFrame * 0.1) * 1
+            ctx.fillStyle = 'black'
+            ctx.beginPath()
+            ctx.ellipse(-8 + pupilOffset, -40, 3, 4, 0, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.beginPath()
+            ctx.ellipse(8 + pupilOffset, -40, 3, 4, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Eye highlights - multiple for more life
+            ctx.fillStyle = 'white'
+            ctx.beginPath()
+            ctx.ellipse(-6, -42, 2, 3, 0, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.beginPath()
+            ctx.ellipse(10, -42, 2, 3, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Smaller highlights
+            ctx.beginPath()
+            ctx.ellipse(-10, -38, 1, 1.5, 0, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.beginPath()
+            ctx.ellipse(6, -38, 1, 1.5, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Eyelashes for girly look
+            ctx.strokeStyle = '#ff1493'
+            ctx.lineWidth = 2
+            ctx.lineCap = 'round'
+            for (let i = 0; i < 3; i++) {
+                const angle = (i - 1) * 0.3
+                ctx.save()
+                ctx.translate(-8, -48)
+                ctx.rotate(angle)
+                ctx.beginPath()
+                ctx.moveTo(0, 0)
+                ctx.lineTo(0, -6)
+                ctx.stroke()
+                ctx.restore()
+
+                ctx.save()
+                ctx.translate(8, -48)
+                ctx.rotate(angle)
+                ctx.beginPath()
+                ctx.moveTo(0, 0)
+                ctx.lineTo(0, -6)
+                ctx.stroke()
+                ctx.restore()
+            }
+
+            // Crown - more elaborate
+            const crownGradient = ctx.createLinearGradient(-20, -60, 20, -45)
+            crownGradient.addColorStop(0, '#ffd700')
+            crownGradient.addColorStop(0.5, '#ffed4e')
+            crownGradient.addColorStop(1, '#ffd700')
+
+            ctx.fillStyle = crownGradient
+            ctx.beginPath()
+            ctx.moveTo(-18, -50)
+            ctx.lineTo(-10, -65)
+            ctx.lineTo(-5, -55)
+            ctx.lineTo(0, -70)
+            ctx.lineTo(5, -55)
+            ctx.lineTo(10, -65)
+            ctx.lineTo(18, -50)
+            ctx.lineTo(0, -45)
+            ctx.closePath()
+            ctx.fill()
+
+            // Crown gems
+            ctx.fillStyle = '#ff1493'
+            ctx.beginPath()
+            ctx.ellipse(0, -62, 4, 5, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            ctx.fillStyle = '#da70d6'
+            ctx.beginPath()
+            ctx.ellipse(-10, -57, 3, 4, 0, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.beginPath()
+            ctx.ellipse(10, -57, 3, 4, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Animated fins
+            const finWave = Math.sin(player.finAnimation) * 0.3
+            
+            // Side fins with animation
+            ctx.fillStyle = 'rgba(221, 160, 221, 0.8)'
+            ctx.save()
+            ctx.rotate(finWave)
+            ctx.beginPath()
+            ctx.ellipse(-30, 0, 12, 18, Math.PI/3, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.restore()
+
+            ctx.save()
+            ctx.rotate(-finWave)
+            ctx.beginPath()
+            ctx.ellipse(30, 0, 12, 18, -Math.PI/3, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.restore()
+
+            // Dorsal fin with animation
+            ctx.save()
+            ctx.rotate(finWave * 0.5)
+            ctx.beginPath()
+            ctx.ellipse(0, -15, 8, 20, 0, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.restore()
+
+            // Tail with flowing animation
+            const tailGradient = ctx.createLinearGradient(-15, 40, 15, 60)
+            tailGradient.addColorStop(0, 'rgba(255, 105, 180, 0.9)')
+            tailGradient.addColorStop(0.5, 'rgba(221, 160, 221, 0.7)')
+            tailGradient.addColorStop(1, 'rgba(147, 112, 219, 0.5)')
+
+            ctx.fillStyle = tailGradient
+            ctx.save()
+            ctx.translate(0, 45)
+            ctx.rotate(Math.sin(player.finAnimation * 0.8) * 0.2)
+            ctx.beginPath()
+            ctx.moveTo(-12, 0)
+            ctx.quadraticCurveTo(-20, 15, -8, 30)
+            ctx.quadraticCurveTo(0, 35, 8, 30)
+            ctx.quadraticCurveTo(20, 15, 12, 0)
+            ctx.closePath()
+            ctx.fill()
+            ctx.restore()
+
+            ctx.restore()
+        }
+
+        // Heart Drawing
+        function drawHeart(x, y, size = 1) {
+            ctx.save()
+            ctx.translate(x, y)
+            ctx.scale(size, size)
+
+            const heartGradient = ctx.createRadialGradient(0, 0, 5, 0, 0, 15)
+            heartGradient.addColorStop(0, "#ff69b4")
+            heartGradient.addColorStop(1, "#ff1493")
+
+            ctx.fillStyle = heartGradient
+            ctx.beginPath()
+            ctx.moveTo(0, 5)
+            ctx.bezierCurveTo(0, 0, -5, -5, -10, 0)
+            ctx.bezierCurveTo(-15, 5, -15, 10, 0, 20)
+            ctx.bezierCurveTo(15, 10, 15, 5, 10, 0)
+            ctx.bezierCurveTo(5, -5, 0, 0, 0, 5)
+            ctx.fill()
+
+            // Heart glow
+            ctx.shadowColor = "#ff69b4"
+            ctx.shadowBlur = 15
+            ctx.fill()
+
+            ctx.restore()
+        }
+
+        // Enhanced Jellyfish Drawing
+        function drawJellyfish(x, y) {
+            ctx.save()
+            ctx.translate(x, y)
+
+            // Jellyfish body with more detail
+            const jellyfishGradient = ctx.createRadialGradient(0, -5, 5, 0, 0, 25)
+            jellyfishGradient.addColorStop(0, "rgba(147, 112, 219, 0.9)")
+            jellyfishGradient.addColorStop(0.5, "rgba(147, 112, 219, 0.6)")
+            jellyfishGradient.addColorStop(1, "rgba(147, 112, 219, 0.2)")
+
+            ctx.fillStyle = jellyfishGradient
+            ctx.beginPath()
+            ctx.ellipse(0, 0, 25, 20, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Inner bell pattern
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)'
+            ctx.beginPath()
+            ctx.ellipse(0, -5, 15, 12, 0, 0, Math.PI * 2)
+            ctx.fill()
+
+            // Bell spots
+            ctx.fillStyle = 'rgba(186, 85, 211, 0.4)'
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2
+                const spotX = Math.cos(angle) * 12
+                const spotY = Math.sin(angle) * 8
+                ctx.beginPath()
+                ctx.arc(spotX, spotY, 3, 0, Math.PI * 2)
+                ctx.fill()
+            }
+
+            // Animated tentacles
+            ctx.strokeStyle = "rgba(147, 112, 219, 0.7)"
+            ctx.lineWidth = 4
+            ctx.lineCap = "round"
+
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2
+                const startX = Math.cos(angle) * 18
+                const startY = Math.sin(angle) * 12 + 15
+
+                ctx.beginPath()
+                ctx.moveTo(startX, startY)
+
+                for (let j = 1; j <= 5; j++) {
+                    const waveOffset = Math.sin(gameState.animationFrame * 0.15 + i + j * 0.5) * 8
+                    const segmentX = startX + waveOffset
+                    const segmentY = startY + j * 10
+                    ctx.lineTo(segmentX, segmentY)
+                }
+                ctx.stroke()
+            }
+
+            ctx.restore()
+        }
+
+        // Particle System
+        function createParticle(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                gameObjects.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 60,
+                    maxLife: 60,
+                    color: color,
+                    size: Math.random() * 4 + 2,
+                })
+            }
+        }
+
+        function updateParticles() {
+            gameObjects.particles.forEach((particle, index) => {
+                particle.x += particle.vx
+                particle.y += particle.vy
+                particle.life--
+                particle.vy += 0.1
+
+                if (particle.life <= 0) {
+                    gameObjects.particles.splice(index, 1)
+                } else {
+                    const alpha = particle.life / particle.maxLife
+                    ctx.fillStyle = particle.color
+                    ctx.globalAlpha = alpha
+                    ctx.beginPath()
+                    ctx.ellipse(particle.x, particle.y, particle.size, particle.size, 0, 0, Math.PI * 2)
+                    ctx.fill()
+                    ctx.globalAlpha = 1
+                }
+            })
+        }
+
+        // Game Object Management
+        function spawnHeart() {
+            gameObjects.hearts.push({
+                x: CONFIG.CANVAS_WIDTH,
+                y: Math.random() * (CONFIG.CANVAS_HEIGHT - 200) + 100,
+                width: 30,
+                height: 30,
+                collected: false,
+            })
+        }
+
+        function spawnObstacle() {
+            gameObjects.obstacles.push({
+                x: CONFIG.CANVAS_WIDTH,
+                y: Math.random() * (CONFIG.CANVAS_HEIGHT - 200) + 100,
+                width: 50,
+                height: 60,
+                type: "jellyfish",
+            })
+        }
+
+        // Collision Detection
+        function checkCollision(rect1, rect2) {
+            return (
+                rect1.x < rect2.x + rect2.width &&
+                rect1.x + rect1.width > rect2.x &&
+                rect1.y < rect2.y + rect2.height &&
+                rect1.y + rect1.height > rect2.y
+            )
+        }
+
+        function handleCollisions() {
+            // Heart collection
+            gameObjects.hearts.forEach((heart, index) => {
+                if (!heart.collected && checkCollision(player, heart)) {
+                    heart.collected = true
+                    gameState.score += 10
+                    updateUI()
+                    createParticle(heart.x, heart.y, "#ff69b4", 12)
+                    gameObjects.hearts.splice(index, 1)
+                }
+            })
+
+            // Obstacle collision
+            gameObjects.obstacles.forEach((obstacle, index) => {
+                if (checkCollision(player, obstacle)) {
+                    gameState.lives--
+                    updateUI()
+                    createParticle(player.x, player.y, "#ff0000", 15)
+                    gameObjects.obstacles.splice(index, 1)
+
+                    // Screen shake effect
+                    canvas.style.transform = `translate(${Math.random() * 10 - 5}px, ${Math.random() * 10 - 5}px)`
+                    setTimeout(() => {
+                        canvas.style.transform = "translate(0, 0)"
+                    }, 200)
+
+                    if (gameState.lives <= 0) {
+                        endGame()
+                    }
+                }
+            })
+        }
+
+        // Player Controls
+        function updatePlayer() {
+            // Apply gravity
+            if (player.isJumping) {
+                player.velocityY += CONFIG.JUMP_FORCE * 0.1
+            } else {
+                player.velocityY += CONFIG.GRAVITY
+            }
+
+            // Update position
+            player.y += player.velocityY
+
+            // Rotation based on velocity
+            player.angle = Math.max(-0.5, Math.min(0.5, player.velocityY * 0.05))
+
+            // Boundary checking
+            if (player.y < 0) {
+                player.y = 0
+                player.velocityY = 0
+            }
+            if (player.y > CONFIG.CANVAS_HEIGHT - player.height) {
+                player.y = CONFIG.CANVAS_HEIGHT - player.height
+                player.velocityY = 0
+            }
+        }
+
+        // Game Loop
+        function gameLoop() {
+            if (gameState.current !== "playing") return
+
+            gameState.animationFrame++
+
+            // Clear canvas
+            ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT)
+
+            // Draw background elements
+            drawBackground()
+            drawSeaweed()
+            drawCoral()
+            drawBubbles()
+
+            // Update player
+            updatePlayer()
+
+            // Update game objects
+            gameObjects.hearts.forEach((heart, index) => {
+                heart.x -= gameState.gameSpeed
+                if (heart.x < -heart.width) {
+                    gameObjects.hearts.splice(index, 1)
+                }
+            })
+
+            gameObjects.obstacles.forEach((obstacle, index) => {
+                obstacle.x -= gameState.gameSpeed
+                if (obstacle.x < -obstacle.width) {
+                    gameObjects.obstacles.splice(index, 1)
+                }
+            })
+
+            // Spawn new objects
+            if (Math.random() < CONFIG.SPAWN_RATE) {
+                spawnHeart()
+            }
+            if (Math.random() < CONFIG.OBSTACLE_SPAWN_RATE) {
+                spawnObstacle()
+            }
+
+            // Handle collisions
+            handleCollisions()
+
+            // Draw everything
+            drawPlayer()
+
+            gameObjects.hearts.forEach((heart) => {
+                drawHeart(heart.x, heart.y)
+            })
+
+            gameObjects.obstacles.forEach((obstacle) => {
+                drawJellyfish(obstacle.x, obstacle.y)
+            })
+
+            updateParticles()
+
+            // Level progression
+            if (gameState.score > 0 && gameState.score % 100 === 0 && gameState.score !== gameState.lastLevelScore) {
+                gameState.level++
+                gameState.gameSpeed += 0.5
+                gameState.lastLevelScore = gameState.score
+                updateUI()
+            }
+
+            requestAnimationFrame(gameLoop)
+        }
+
+        // UI Updates
+        function updateUI() {
+            ui.score.textContent = gameState.score
+            ui.lives.textContent = gameState.lives
+            ui.level.textContent = gameState.level
+        }
+
+        // Game State Management
+        function startGame() {
+            resetGame()
+            showScreen("game")
+            gameLoop()
+        }
+
+        function pauseGame() {
+            showScreen("pause")
+        }
+
+        function resumeGame() {
+            showScreen("game")
+            gameLoop()
+        }
+
+        function endGame() {
+            ui.finalScore.textContent = gameState.score
+            ui.finalLevel.textContent = gameState.level
+            showScreen("gameOver")
+        }
+
+        function resetGame() {
+            gameState.score = 0
+            gameState.lives = 3
+            gameState.level = 1
+            gameState.gameSpeed = CONFIG.GAME_SPEED
+            gameState.animationFrame = 0
+            gameState.lastLevelScore = 0
+
+            player.x = 150
+            player.y = CONFIG.CANVAS_HEIGHT / 2
+            player.velocityY = 0
+            player.isJumping = false
+            player.angle = 0
+            player.finAnimation = 0
+
+            gameObjects.hearts = []
+            gameObjects.obstacles = []
+            gameObjects.particles = []
+
+            updateUI()
+        }
+
+        // Event Listeners
+        function setupEventListeners() {
+            // Button events
+            buttons.start.addEventListener("click", startGame)
+            buttons.pause.addEventListener("click", pauseGame)
+            buttons.resume.addEventListener("click", resumeGame)
+            buttons.restart.addEventListener("click", startGame)
+            buttons.menu.addEventListener("click", () => showScreen("start"))
+            buttons.pauseMenu.addEventListener("click", () => showScreen("start"))
+
+            // Keyboard controls
+            document.addEventListener("keydown", (e) => {
+                if (gameState.current === "playing") {
+                    if (e.code === "Space" || e.code === "ArrowUp") {
+                        e.preventDefault()
+                        player.isJumping = true
+                    }
+                    if (e.code === "Escape") {
+                        pauseGame()
+                    }
+                } else if (gameState.current === "pause") {
+                    if (e.code === "Escape") {
+                        resumeGame()
+                    }
+                }
+            })
+
+            document.addEventListener("keyup", (e) => {
+                if (e.code === "Space" || e.code === "ArrowUp") {
+                    player.isJumping = false
+                }
+            })
+
+            // Touch controls
+            canvas.addEventListener("touchstart", (e) => {
+                e.preventDefault()
+                if (gameState.current === "playing") {
+                    player.isJumping = true
+                }
+            })
+
+            canvas.addEventListener("touchend", (e) => {
+                e.preventDefault()
+                player.isJumping = false
+            })
+
+            // Mouse controls
+            canvas.addEventListener("mousedown", () => {
+                if (gameState.current === "playing") {
+                    player.isJumping = true
+                }
+            })
+
+            canvas.addEventListener("mouseup", () => {
+                player.isJumping = false
+            })
+
+            // Window resize
+            window.addEventListener("resize", () => {
+                CONFIG.CANVAS_WIDTH = window.innerWidth
+                CONFIG.CANVAS_HEIGHT = window.innerHeight
+                initCanvas()
+                player.y = Math.min(player.y, CONFIG.CANVAS_HEIGHT - player.height)
+            })
+        }
+
+        // Initialize Game
+        function init() {
+            initCanvas()
+            setupEventListeners()
+            showScreen("start")
+        }
+
+        // Start the game when page loads
+        window.addEventListener("load", init)
+    </script>
+</body>
+</html>
